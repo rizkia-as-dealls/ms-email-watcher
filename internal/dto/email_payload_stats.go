@@ -17,3 +17,9 @@ type TodayEmailCountResponse struct {
 	Count int64     `json:"count"`
 	Date  time.Time `json:"date"`
 }
+
+type WeeklyEmailCountResponse struct {
+	Count     int64     `json:"count"`
+	WeekStart time.Time `json:"week_start"`
+	WeekEnd   time.Time `json:"week_end"`
+}

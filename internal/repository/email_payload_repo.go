@@ -25,6 +25,7 @@ type EmailPayloadRepository interface {
 	GetEmailByStudentID(ctx context.Context, studentID string, dateStart, dateEnd time.Time) (*entity.EmailPayload, error)
 	BatchValidate(ctx context.Context, studentIDs []string, emails []string) ([]entity.EmailPayload, error)
 	CountTodayEmails(ctx context.Context, status string) (int64, error)
+	CountWeeklyEmails(ctx context.Context, status string) (int64, error)
 }
 
 type emailPayloadRepo struct {
@@ -306,6 +307,33 @@ func (r *emailPayloadRepo) CountTodayEmails(ctx context.Context, status string) 
 	count, err := r.collection.CountDocuments(ctx, filter)
 	if err != nil {
 		return 0, fmt.Errorf("failed to count today's emails: %w", err)
+	}
+
+	return count, nil
+}
+
+func (r *emailPayloadRepo) CountWeeklyEmails(ctx context.Context, status string) (int64, error) {
+	if r.collection == nil {
+		return 0, fmt.Errorf("job retargeting database not available")
+	}
+
+	now := time.Now()
+	// Current week: from Sunday 00:00:00 to now
+	weekStart := time.Date(now.Year(), now.Month(), now.Day()-int(now.Weekday()), 0, 0, 0, 0, now.Location())
+
+	filter := bson.M{
+		"createdAt": bson.M{
+			"$gte": weekStart,
+		},
+	}
+
+	if status != "" {
+		filter["status"] = status
+	}
+
+	count, err := r.collection.CountDocuments(ctx, filter)
+	if err != nil {
+		return 0, fmt.Errorf("failed to count weekly emails: %w", err)
 	}
 
 	return count, nil

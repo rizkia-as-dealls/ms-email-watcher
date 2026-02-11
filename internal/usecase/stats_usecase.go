@@ -22,6 +22,7 @@ type StatsUseCase interface {
 	GetTotalSessionCount(ctx context.Context) (int64, error)
 	GetTodayEmailPayloadStats(ctx context.Context, status string) (*dto.EmailPayloadStatsResponse, error)
 	GetTodayEmailCount(ctx context.Context, status string) (*dto.TodayEmailCountResponse, error)
+	GetWeeklyEmailCount(ctx context.Context, status string) (*dto.WeeklyEmailCountResponse, error)
 }
 
 type statsUseCase struct {
@@ -277,5 +278,23 @@ func (u *statsUseCase) GetTodayEmailCount(ctx context.Context, status string) (*
 	return &dto.TodayEmailCountResponse{
 		Count: count,
 		Date:  today,
+	}, nil
+}
+
+func (u *statsUseCase) GetWeeklyEmailCount(ctx context.Context, status string) (*dto.WeeklyEmailCountResponse, error) {
+	count, err := u.emailPayloadRepo.CountWeeklyEmails(ctx, status)
+	if err != nil {
+		u.logger.Error().Err(err).Msg("Failed to get weekly email count")
+		return nil, err
+	}
+
+	now := time.Now()
+	weekStart := time.Date(now.Year(), now.Month(), now.Day()-int(now.Weekday()), 0, 0, 0, 0, now.Location())
+	weekEnd := weekStart.Add(7 * 24 * time.Hour)
+
+	return &dto.WeeklyEmailCountResponse{
+		Count:     count,
+		WeekStart: weekStart,
+		WeekEnd:   weekEnd,
 	}, nil
 }

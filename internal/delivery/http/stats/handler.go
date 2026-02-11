@@ -221,3 +221,27 @@ func (h *handler) GetTodayEmailCount(w http.ResponseWriter, r *http.Request) err
 
 	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
 }
+
+// @Summary Get weekly email count
+// @Description Returns the total count of emails sent this week from emailpayloads collection with optional status filtering
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Param status query string false "Filter by email status (sent, pending, failed). If not provided, counts all emails."
+// @Success 200 {object} dto.WeeklyEmailCountResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/emails/count/weekly [get]
+func (h *handler) GetWeeklyEmailCount(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	// Get status from query parameter
+	status := r.URL.Query().Get("status")
+
+	result, err := h.uc.GetWeeklyEmailCount(ctx, status)
+	if err != nil {
+		h.logger.Error().Err(err).Str("status", status).Msg("Failed to get weekly email count")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}

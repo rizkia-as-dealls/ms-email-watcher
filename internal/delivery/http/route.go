@@ -51,6 +51,7 @@ func SetupHandler(deps deliveryDeps.Deps) stdHttp.Handler {
 
 	// QA Email Count endpoints
 	api.Handle(stdHttp.MethodGet, "/stats/emails/count/today", statsHandler.GetTodayEmailCount)
+	api.Handle(stdHttp.MethodGet, "/stats/emails/count/weekly", statsHandler.GetWeeklyEmailCount)
 
 	// QA Recipients endpoints
 	api.Handle(stdHttp.MethodGet, "/recipients", recipientsHandler.GetRecipients)
