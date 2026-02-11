@@ -60,26 +60,39 @@ func (r *emailPayloadRepo) GetWeeklyRecipients(ctx context.Context, weekStart, w
 			},
 		},
 		{
-			"$count": "totalRecipients",
+			"$count": "totalRecipient",
 		},
 	}
 
 	cursor, err := r.collection.Aggregate(ctx, pipeline)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("failed to aggregate emailpayloads: %w", err)
 	}
 	defer cursor.Close(ctx)
 
 	var result []bson.M
 	if err = cursor.All(ctx, &result); err != nil {
-		return 0, err
+		return 0, fmt.Errorf("failed to decode aggregation results: %w", err)
 	}
 
 	if len(result) == 0 {
 		return 0, nil
 	}
 
-	return result[0]["totalRecipients"].(int64), nil
+	// Safe type conversion for count
+	var totalRecipients int64
+	switch v := result[0]["totalRecipients"].(type) {
+	case int64:
+		totalRecipients = v
+	case int32:
+		totalRecipients = int64(v)
+	case int:
+		totalRecipients = int64(v)
+	default:
+		return 0, fmt.Errorf("unexpected type for totalRecipients: %T", v)
+	}
+
+	return totalRecipients, nil
 }
 
 func (r *emailPayloadRepo) GetDailyStats(ctx context.Context, dateStart, dateEnd time.Time) (sent, failed, pending int64, err error) {
@@ -105,18 +118,37 @@ func (r *emailPayloadRepo) GetDailyStats(ctx context.Context, dateStart, dateEnd
 
 	cursor, err := r.collection.Aggregate(ctx, pipeline)
 	if err != nil {
-		return 0, 0, 0, err
+		return 0, 0, 0, fmt.Errorf("failed to aggregate emailpayloads for daily stats: %w", err)
 	}
 	defer cursor.Close(ctx)
 
 	var results []bson.M
 	if err = cursor.All(ctx, &results); err != nil {
-		return 0, 0, 0, err
+		return 0, 0, 0, fmt.Errorf("failed to decode daily stats aggregation results: %w", err)
 	}
 
 	for _, result := range results {
-		status := result["_id"].(string)
-		count := result["count"].(int64)
+		// Safe type conversion for status
+		var status string
+		switch v := result["_id"].(type) {
+		case string:
+			status = v
+		default:
+			continue // Skip if status is not a string
+		}
+
+		// Safe type conversion for count
+		var count int64
+		switch v := result["count"].(type) {
+		case int64:
+			count = v
+		case int32:
+			count = int64(v)
+		case int:
+			count = int64(v)
+		default:
+			continue // Skip if count is not a number
+		}
 
 		switch status {
 		case "sent":

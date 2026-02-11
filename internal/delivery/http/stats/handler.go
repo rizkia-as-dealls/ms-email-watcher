@@ -91,3 +91,23 @@ func (h *handler) GetTodayEmails(w http.ResponseWriter, r *http.Request) error {
 
 	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
 }
+
+// @Summary Get last 30 days active users count
+// @Description Returns the count of unique active users from usersessions collection in the last 30 days (from 30 days ago until now)
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Success 200 {object} dto.Last30DaysActiveUsersResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/users/active-count [get]
+func (h *handler) GetLast30DaysActiveUsers(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	result, err := h.uc.GetLast30DaysActiveUsers(ctx)
+	if err != nil {
+		h.logger.Error().Err(err).Msg("Failed to get last 30 days active users")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}

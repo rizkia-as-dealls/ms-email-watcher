@@ -120,6 +120,12 @@ type BatchValidationSummary struct {
 	NotFound     int `json:"not_found"`
 }
 
+type Last30DaysActiveUsersResponse struct {
+	Count     int64     `json:"count"`
+	StartDate time.Time `json:"start_date"`
+	EndDate   time.Time `json:"end_date"`
+}
+
 type ErrorResponse struct {
 	Error   string `json:"error"`
 	Message string `json:"message"`
