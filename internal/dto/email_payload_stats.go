@@ -1,0 +1,19 @@
+package dto
+
+import (
+	"time"
+)
+
+type EmailPayloadStatsResponse struct {
+	TotalCount   int64     `json:"total_count"`
+	SentCount    int64     `json:"sent_count"`
+	PendingCount int64     `json:"pending_count"`
+	FailedCount  int64     `json:"failed_count"`
+	RecordCount  int64     `json:"record_count"`
+	Date         time.Time `json:"date"`
+}
+
+type TodayEmailCountResponse struct {
+	Count int64     `json:"count"`
+	Date  time.Time `json:"date"`
+}

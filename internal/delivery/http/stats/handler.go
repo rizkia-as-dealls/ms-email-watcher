@@ -152,6 +152,30 @@ func (h *handler) GetWeeklySessionStats(w http.ResponseWriter, r *http.Request) 
 	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
 }
 
+// @Summary Get today's email payload statistics
+// @Description Returns email payload statistics for today from emailpayloads collection
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Param status query string false "Filter by email status (sent, pending, failed)"
+// @Success 200 {object} dto.EmailPayloadStatsResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/emails/payloads/today [get]
+func (h *handler) GetTodayEmailPayloadStats(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	// Get status from query parameter
+	status := r.URL.Query().Get("status")
+
+	result, err := h.uc.GetTodayEmailPayloadStats(ctx, status)
+	if err != nil {
+		h.logger.Error().Err(err).Str("status", status).Msg("Failed to get today's email payload stats")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}
+
 // @Summary Get total session count for debugging
 // @Description Returns total count of all documents in usersessioncount collection
 // @Tags stats
@@ -172,4 +196,28 @@ func (h *handler) GetTotalSessionCount(w http.ResponseWriter, r *http.Request) e
 	return response.StandardSuccess(w, r, http.StatusOK, "Success", map[string]interface{}{
 		"total_count": count,
 	})
+}
+
+// @Summary Get today's email count
+// @Description Returns the total count of emails sent today from emailpayloads collection with optional status filtering
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Param status query string false "Filter by email status (sent, pending, failed). If not provided, counts all emails."
+// @Success 200 {object} dto.TodayEmailCountResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/emails/count/today [get]
+func (h *handler) GetTodayEmailCount(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	// Get status from query parameter
+	status := r.URL.Query().Get("status")
+
+	result, err := h.uc.GetTodayEmailCount(ctx, status)
+	if err != nil {
+		h.logger.Error().Err(err).Str("status", status).Msg("Failed to get today's email count")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
 }

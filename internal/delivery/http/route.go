@@ -49,6 +49,9 @@ func SetupHandler(deps deliveryDeps.Deps) stdHttp.Handler {
 	api.Handle(stdHttp.MethodGet, "/stats/sessions/weekly", statsHandler.GetWeeklySessionStats)
 	api.Handle(stdHttp.MethodGet, "/stats/sessions/debug-total", statsHandler.GetTotalSessionCount)
 
+	// QA Email Count endpoints
+	api.Handle(stdHttp.MethodGet, "/stats/emails/count/today", statsHandler.GetTodayEmailCount)
+
 	// QA Recipients endpoints
 	api.Handle(stdHttp.MethodGet, "/recipients", recipientsHandler.GetRecipients)
 	api.Handle(stdHttp.MethodGet, "/recipients/{id}", recipientsHandler.GetRecipientByID)

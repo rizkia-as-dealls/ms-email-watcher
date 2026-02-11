@@ -20,21 +20,25 @@ type StatsUseCase interface {
 	GetTodaySessionStats(ctx context.Context) (*dto.TodaySessionStatsResponse, error)
 	GetWeeklySessionStats(ctx context.Context) (*dto.WeeklySessionStatsResponse, error)
 	GetTotalSessionCount(ctx context.Context) (int64, error)
+	GetTodayEmailPayloadStats(ctx context.Context, status string) (*dto.EmailPayloadStatsResponse, error)
+	GetTodayEmailCount(ctx context.Context, status string) (*dto.TodayEmailCountResponse, error)
 }
 
 type statsUseCase struct {
-	emailPayloadRepo repository.EmailPayloadRepository
-	userSessionRepo  repository.UserSessionRepository
-	sessionCountRepo repository.SessionCountRepository
-	logger           zerolog.Logger
+	emailPayloadRepo      repository.EmailPayloadRepository
+	userSessionRepo       repository.UserSessionRepository
+	sessionCountRepo      repository.SessionCountRepository
+	emailPayloadStatsRepo repository.EmailPayloadStatsRepository
+	logger                zerolog.Logger
 }
 
-func NewStatsUseCase(emailPayloadRepo repository.EmailPayloadRepository, userSessionRepo repository.UserSessionRepository, sessionCountRepo repository.SessionCountRepository, logger zerolog.Logger) StatsUseCase {
+func NewStatsUseCase(emailPayloadRepo repository.EmailPayloadRepository, userSessionRepo repository.UserSessionRepository, sessionCountRepo repository.SessionCountRepository, emailPayloadStatsRepo repository.EmailPayloadStatsRepository, logger zerolog.Logger) StatsUseCase {
 	return &statsUseCase{
-		emailPayloadRepo: emailPayloadRepo,
-		userSessionRepo:  userSessionRepo,
-		sessionCountRepo: sessionCountRepo,
-		logger:           logger,
+		emailPayloadRepo:      emailPayloadRepo,
+		userSessionRepo:       userSessionRepo,
+		sessionCountRepo:      sessionCountRepo,
+		emailPayloadStatsRepo: emailPayloadStatsRepo,
+		logger:                logger,
 	}
 }
 
@@ -194,8 +198,8 @@ func (u *statsUseCase) GetTodaySessionStats(ctx context.Context) (*dto.TodaySess
 
 func (u *statsUseCase) GetWeeklySessionStats(ctx context.Context) (*dto.WeeklySessionStatsResponse, error) {
 	now := time.Now()
-	// Weekly date range: from Sunday 00:00:00 to next Sunday 00:00:00 (use UTC for query)
-	weekStart := time.Date(now.Year(), now.Month(), now.Day()-int(now.Weekday()), 0, 0, 0, 0, time.UTC)
+	// From Sunday 6:00 AM to next Sunday 6:00 AM (use UTC for query)
+	weekStart := time.Date(now.Year(), now.Month(), now.Day()-int(now.Weekday()), 6, 0, 0, 0, time.UTC)
 	weekEnd := weekStart.Add(7 * 24 * time.Hour)
 
 	aggregation, err := u.sessionCountRepo.GetWeeklySessionStats(ctx, weekStart, weekEnd)
@@ -238,4 +242,40 @@ func (u *statsUseCase) GetTotalSessionCount(ctx context.Context) (int64, error) 
 	}
 
 	return count, nil
+}
+
+func (u *statsUseCase) GetTodayEmailPayloadStats(ctx context.Context, status string) (*dto.EmailPayloadStatsResponse, error) {
+	aggregation, err := u.emailPayloadStatsRepo.GetTodayEmailStats(ctx, status)
+	if err != nil {
+		u.logger.Error().Err(err).Msg("Failed to get today's email payload stats")
+		return nil, err
+	}
+
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+
+	return &dto.EmailPayloadStatsResponse{
+		TotalCount:   aggregation.TotalCount,
+		SentCount:    aggregation.SentCount,
+		PendingCount: aggregation.PendingCount,
+		FailedCount:  aggregation.FailedCount,
+		RecordCount:  aggregation.RecordCount,
+		Date:         today,
+	}, nil
+}
+
+func (u *statsUseCase) GetTodayEmailCount(ctx context.Context, status string) (*dto.TodayEmailCountResponse, error) {
+	count, err := u.emailPayloadRepo.CountTodayEmails(ctx, status)
+	if err != nil {
+		u.logger.Error().Err(err).Msg("Failed to get today's email count")
+		return nil, err
+	}
+
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+
+	return &dto.TodayEmailCountResponse{
+		Count: count,
+		Date:  today,
+	}, nil
 }
