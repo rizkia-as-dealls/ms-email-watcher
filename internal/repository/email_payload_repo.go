@@ -48,6 +48,8 @@ func (r *emailPayloadRepo) GetWeeklyRecipients(ctx context.Context, weekStart, w
 	if r.collection == nil {
 		return 0, fmt.Errorf("job retargeting database not available")
 	}
+
+	// Simple aggregation with minimal stages for unique recipient count
 	pipeline := []bson.M{
 		{
 			"$match": bson.M{
@@ -63,7 +65,7 @@ func (r *emailPayloadRepo) GetWeeklyRecipients(ctx context.Context, weekStart, w
 			},
 		},
 		{
-			"$count": "totalRecipient",
+			"$count": "totalRecipients",
 		},
 	}
 
@@ -102,65 +104,46 @@ func (r *emailPayloadRepo) GetDailyStats(ctx context.Context, dateStart, dateEnd
 	if r.collection == nil {
 		return 0, 0, 0, fmt.Errorf("job retargeting database not available")
 	}
-	pipeline := []bson.M{
-		{
-			"$match": bson.M{
-				"createdAt": bson.M{
-					"$gte": dateStart,
-					"$lt":  dateEnd,
-				},
-			},
-		},
-		{
-			"$group": bson.M{
-				"_id":   "$status",
-				"count": bson.M{"$sum": 1},
-			},
-		},
-	}
 
-	cursor, err := r.collection.Aggregate(ctx, pipeline)
+	// Simple match queries and count in Go instead of aggregation
+
+	// Count sent emails
+	sentFilter := bson.M{
+		"createdAt": bson.M{
+			"$gte": dateStart,
+			"$lt":  dateEnd,
+		},
+		"status": "sent",
+	}
+	sent, err = r.collection.CountDocuments(ctx, sentFilter)
 	if err != nil {
-		return 0, 0, 0, fmt.Errorf("failed to aggregate emailpayloads for daily stats: %w", err)
-	}
-	defer cursor.Close(ctx)
-
-	var results []bson.M
-	if err = cursor.All(ctx, &results); err != nil {
-		return 0, 0, 0, fmt.Errorf("failed to decode daily stats aggregation results: %w", err)
+		return 0, 0, 0, fmt.Errorf("failed to count sent emails: %w", err)
 	}
 
-	for _, result := range results {
-		// Safe type conversion for status
-		var status string
-		switch v := result["_id"].(type) {
-		case string:
-			status = v
-		default:
-			continue // Skip if status is not a string
-		}
+	// Count failed emails
+	failedFilter := bson.M{
+		"createdAt": bson.M{
+			"$gte": dateStart,
+			"$lt":  dateEnd,
+		},
+		"status": "failed",
+	}
+	failed, err = r.collection.CountDocuments(ctx, failedFilter)
+	if err != nil {
+		return 0, 0, 0, fmt.Errorf("failed to count failed emails: %w", err)
+	}
 
-		// Safe type conversion for count
-		var count int64
-		switch v := result["count"].(type) {
-		case int64:
-			count = v
-		case int32:
-			count = int64(v)
-		case int:
-			count = int64(v)
-		default:
-			continue // Skip if count is not a number
-		}
-
-		switch status {
-		case "sent":
-			sent = count
-		case "failed":
-			failed = count
-		case "pending":
-			pending = count
-		}
+	// Count pending emails
+	pendingFilter := bson.M{
+		"createdAt": bson.M{
+			"$gte": dateStart,
+			"$lt":  dateEnd,
+		},
+		"status": "pending",
+	}
+	pending, err = r.collection.CountDocuments(ctx, pendingFilter)
+	if err != nil {
+		return 0, 0, 0, fmt.Errorf("failed to count pending emails: %w", err)
 	}
 
 	return sent, failed, pending, nil

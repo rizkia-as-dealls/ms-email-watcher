@@ -1,0 +1,915 @@
+{
+	"info": {
+		"_postman_id": "ms-email-watcher-api",
+		"name": "MS Email Watcher API",
+		"description": "Complete API collection for MS Email Watcher service with all endpoints including error scenarios",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "ms-email-watcher"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"item": [
+				{
+					"name": "Service Health Check",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has request_id\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.have.property('request_id');",
+									"});",
+									"pm.test(\"Service is healthy\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data.status).to.eql('ok');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/readiness",
+							"host": ["{{baseUrl}}"],
+							"path": ["readiness"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Statistics",
+			"item": [
+				{
+					"name": "Weekly Recipients Stats",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has required fields\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('week_start');",
+									"    pm.expect(response.data).to.have.property('week_end');",
+									"    pm.expect(response.data).to.have.property('total_recipients');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/recipients/weekly",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "recipients", "weekly"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Daily Recipients Stats",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has required fields\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('date');",
+									"    pm.expect(response.data).to.have.property('total_recipients');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/recipients/daily?date={{date}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "recipients", "daily"],
+							"query": [
+								{
+									"key": "date",
+									"value": "{{date}}",
+									"description": "Date in YYYY-MM-DD format (optional)"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Today's Email Statistics",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has email stats\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('total_sent');",
+									"    pm.expect(response.data).to.have.property('pending');",
+									"    pm.expect(response.data).to.have.property('success_rate');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/emails/today",
+							"host": ["baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "emails", "today"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Today's Email Count",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has count and date\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('count');",
+									"    pm.expect(response.data).to.have.property('date');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/emails/count/today?status={{status}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "emails", "count", "today"],
+							"query": [
+								{
+									"key": "status",
+									"value": "{{status}}",
+									"description": "Filter by status (sent, pending, failed)"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Weekly Email Count",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has week boundaries and count\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('count');",
+									"    pm.expect(response.data).to.have.property('week_start');",
+									"    pm.expect(response.data).to.have.property('week_end');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/emails/count/weekly?status={{status}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "emails", "count", "weekly"],
+							"query": [
+								{
+									"key": "status",
+									"value": "{{status}}",
+									"description": "Filter by status (sent, pending, failed)"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Email Payloads List",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has email payloads and pagination\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('email_payloads');",
+									"    pm.expect(response.data).to.have.property('total');",
+									"    pm.expect(response.data).to.have.property('limit');",
+									"    pm.expect(response.data).to.have.property('offset');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/emails/list?email={{email}}&status={{status}}&limit={{limit}}&offset={{offset}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "emails", "list"],
+							"query": [
+								{
+									"key": "email",
+									"value": "{{email}}",
+									"description": "Required: Email address to filter by"
+								},
+								{
+									"key": "status",
+									"value": "{{status}}",
+									"description": "Optional: Filter by status"
+								},
+								{
+									"key": "limit",
+									"value": "{{limit}}",
+									"description": "Optional: Results per page (default: 10, max: 100)"
+								},
+								{
+									"key": "offset",
+									"value": "{{offset}}",
+									"description": "Optional: Results to skip (default: 0)"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Active Users Count (30 days)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has user count\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('count');",
+									"    pm.expect(response.data).to.have.property('start_date');",
+									"    pm.expect(response.data).to.have.property('end_date');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/users/active-count",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "users", "active-count"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Today's Session Stats",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has session statistics\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('total_count');",
+									"    pm.expect(response.data).to.have.property('student_count');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/sessions/today",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "sessions", "today"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Weekly Session Stats",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has weekly session data\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('week_start');",
+									"    pm.expect(response.data).to.have.property('week_end');",
+									"    pm.expect(response.data).to.have.property('total_count');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/sessions/weekly",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "sessions", "weekly"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Total Session Count (Debug)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has total count\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('total_count');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/sessions/debug-total",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "sessions", "debug-total"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Recipients",
+			"item": [
+				{
+					"name": "Get Recipients List",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has recipients array\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('recipients');",
+									"    pm.expect(response.data).to.have.property('pagination');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/recipients?date={{date}}&status={{status}}&page={{page}}&limit={{limit}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "recipients"],
+							"query": [
+								{
+									"key": "date",
+									"value": "{{date}}",
+									"description": "Optional: Date in YYYY-MM-DD format"
+								},
+								{
+									"key": "status",
+									"value": "{{status}}",
+									"description": "Optional: Filter by status (pending, sent, failed)"
+								},
+								{
+									"key": "page",
+									"value": "{{page}}",
+									"description": "Optional: Page number (default: 1)"
+								},
+								{
+									"key": "limit",
+									"value": "{{limit}}",
+									"description": "Optional: Items per page (default: 20, max: 100)"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Email Content by ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200 or 400\", function () {",
+									"    pm.expect([200, 400]).to.include(pm.response.code);",
+									"});",
+									"pm.test(\"Response structure is valid\", function () {",
+									"    const response = pm.response.json();",
+									"    if (pm.response.code === 200) {",
+									"        pm.expect(response.data).to.have.property('id');",
+									"    } else if (pm.response.code === 400) {",
+									"        pm.expect(response.message).to.include('Email ID is required');",
+									"    }",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/recipients/{{emailId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "recipients", "{{emailId}}"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Check Delivery Status",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has delivery info\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('found');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/delivery/check?student_id={{studentId}}&email={{email}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "delivery", "check"],
+							"query": [
+								{
+									"key": "student_id",
+									"value": "{{studentId}}",
+									"description": "Optional: Student ID"
+								},
+								{
+									"key": "email",
+									"value": "{{email}}",
+									"description": "Optional: Email address"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Batch Validation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response has validation results\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data).to.have.property('results');",
+									"    pm.expect(response.data).to.have.property('summary');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"student_ids\": [\"{{studentId1}}\", \"{{studentId2}}\"],\n    \"emails\": [\"{{email1}}\", \"{{email2}}\"]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/validation/batch",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "validation", "batch"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Error Scenarios",
+			"item": [
+				{
+					"name": "404 - Nonexistent Endpoint",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"pm.test(\"Response contains 404 message\", function () {",
+									"    pm.expect(pm.response.text()).to.include('404 page not found');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/nonexistent",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "nonexistent"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "404 - Invalid Stats Endpoint",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/nonexistent",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "nonexistent"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "400 - Missing Required Email Parameter",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"Response has validation error\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response).to.have.property('message');",
+									"    pm.expect(response.message).to.include('Email parameter is required');",
+									"    pm.expect(response.data.error_code).to.eql('VALIDATION_ERROR');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/emails/list",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "emails", "list"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "400 - Invalid Date Format",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400 or 500\", function () {",
+									"    pm.expect([400, 500]).to.include(pm.response.code);",
+									"});",
+									"pm.test(\"Response indicates invalid date\", function () {",
+									"    const response = pm.response.json();",
+									"    if (pm.response.code === 400) {",
+									"        pm.expect(response.message).to.include('Invalid date format');",
+									"    } else {",
+									"        pm.expect(response.data.error_code).to.eql('INTERNAL_ERROR');",
+									"    }",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/recipients/daily?date=invalid-date",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "recipients", "daily"],
+							"query": [
+								{
+									"key": "date",
+									"value": "invalid-date",
+									"description": "Invalid date format"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "400 - Empty Request Body for Batch Validation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"pm.test(\"Response indicates validation error\", function () {",
+									"    const response = pm.response.json();",
+									"    pm.expect(response.data.error_code).to.eql('VALIDATION_ERROR');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/validation/batch",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "validation", "batch"]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "405 - Wrong HTTP Method",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404 or 405\", function () {",
+									"    pm.expect([404, 405]).to.include(pm.response.code);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/emails/today",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "stats", "emails", "today"]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Documentation",
+			"item": [
+				{
+					"name": "Swagger Documentation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Response is HTML content\", function () {",
+									"    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/v1/email-newsletter-qa/swagger/",
+							"host": ["{{baseUrl}}"],
+							"path": ["v1", "email-newsletter-qa", "swagger", ""]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Set default values if not provided",
+					"if (!pm.variables.get('baseUrl')) {",
+					"    pm.variables.set('baseUrl', 'http://localhost:3000');",
+					"}",
+					"if (!pm.variables.get('email')) {",
+					"    pm.variables.set('email', 'andi.pratama@example.com');",
+					"}",
+					"if (!pm.variables.get('status')) {",
+					"    pm.variables.set('status', 'sent');",
+					"}",
+					"if (!pm.variables.get('limit')) {",
+					"    pm.variables.set('limit', '10');",
+					"}",
+					"if (!pm.variables.get('offset')) {",
+					"    pm.variables.set('offset', '0');",
+					"}",
+					"if (!pm.variables.get('date')) {",
+					"    pm.variables.set('date', '2026-02-12');",
+					"}",
+					"if (!pm.variables.get('page')) {",
+					"    pm.variables.set('page', '1');",
+					"}",
+					"if (!pm.variables.get('emailId')) {",
+					"    pm.variables.set('emailId', '507f1f77bcf86cd799439011');",
+					"}",
+					"if (!pm.variables.get('studentId')) {",
+					"    pm.variables.set('studentId', '507f1f77bcf86cd799439011');",
+					"}",
+					"if (!pm.variables.get('studentId1')) {",
+					"    pm.variables.set('studentId1', '507f1f77bcf86cd799439011');",
+					"}",
+					"if (!pm.variables.get('studentId2')) {",
+					"    pm.variables.set('studentId2', '507f1f77bcf86cd799439012');",
+					"}",
+					"if (!pm.variables.get('email1')) {",
+					"    pm.variables.set('email1', 'test1@example.com');",
+					"}",
+					"if (!pm.variables.get('email2')) {",
+					"    pm.variables.set('email2', 'test2@example.com');",
+					"}"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "email",
+			"value": "andi.pratama@example.com",
+			"type": "string"
+		},
+		{
+			"key": "status",
+			"value": "sent",
+			"type": "string"
+		},
+		{
+			"key": "limit",
+			"value": "10",
+			"type": "string"
+		},
+		{
+			"key": "offset",
+			"value": "0",
+			"type": "string"
+		},
+		{
+			"key": "date",
+			"value": "2026-02-12",
+			"type": "string"
+		},
+		{
+			"key": "page",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "emailId",
+			"value": "507f1f77bcf86cd799439011",
+			"type": "string"
+		},
+		{
+			"key": "studentId",
+			"value": "507f1f77bcf86cd799439011",
+			"type": "string"
+		},
+		{
+			"key": "studentId1",
+			"value": "507f1f77bcf86cd799439011",
+			"type": "string"
+		},
+		{
+			"key": "studentId2",
+			"value": "507f1f77bcf86cd799439012",
+			"type": "string"
+		},
+		{
+			"key": "email1",
+			"value": "test1@example.com",
+			"type": "string"
+		},
+		{
+			"key": "email2",
+			"value": "test2@example.com",
+			"type": "string"
+		}
+	]
+}

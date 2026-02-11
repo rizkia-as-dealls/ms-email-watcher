@@ -37,53 +37,19 @@ func (r *userSessionRepo) GetLast30DaysUserSessions(ctx context.Context, startDa
 		return 0, fmt.Errorf("profile database not available")
 	}
 
-	// Pipeline to count unique users in the last 30 days
-	pipeline := []bson.M{
-		{
-			"$match": bson.M{
-				"created_at": bson.M{
-					"$gte": startDate,
-					"$lte": endDate,
-				},
-			},
-		},
-		{
-			"$group": bson.M{
-				"_id": "$userId",
-			},
-		},
-		{
-			"$count": "totalActiveUsers",
+	// Simple match query and distinct count in Go instead of aggregation
+	filter := bson.M{
+		"created_at": bson.M{
+			"$gte": startDate,
+			"$lte": endDate,
 		},
 	}
 
-	cursor, err := r.collection.Aggregate(ctx, pipeline)
+	// Get distinct user IDs to count unique users
+	userIDs, err := r.collection.Distinct(ctx, "userId", filter)
 	if err != nil {
-		return 0, err
-	}
-	defer cursor.Close(ctx)
-
-	var result []bson.M
-	if err = cursor.All(ctx, &result); err != nil {
-		return 0, err
+		return 0, fmt.Errorf("failed to get distinct user IDs: %w", err)
 	}
 
-	if len(result) == 0 {
-		return 0, nil
-	}
-
-	// Safe type conversion for count
-	var count int64
-	switch v := result[0]["totalActiveUsers"].(type) {
-	case int64:
-		count = v
-	case int32:
-		count = int64(v)
-	case int:
-		count = int64(v)
-	default:
-		return 0, fmt.Errorf("unexpected type for count: %T", v)
-	}
-
-	return count, nil
+	return int64(len(userIDs)), nil
 }
