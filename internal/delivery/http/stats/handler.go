@@ -2,6 +2,7 @@ package stats
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/Sejutacita/ms-email-watcher/internal/delivery/response"
 	"github.com/Sejutacita/ms-email-watcher/internal/pkg/apperror"
@@ -244,4 +245,60 @@ func (h *handler) GetWeeklyEmailCount(w http.ResponseWriter, r *http.Request) er
 	}
 
 	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}
+
+// @Summary Get email payloads by week and email
+// @Description Returns detailed email payloads for a specific email address within the current week from emailpayloads collection
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Param email query string true "Email address to filter by"
+// @Param status query string false "Filter by email status (sent, pending, failed). If not provided, returns all statuses."
+// @Param limit query int false "Number of results per page (default: 10, max: 100)"
+// @Param offset query int false "Number of results to skip (default: 0)"
+// @Success 200 {object} dto.EmailPayloadListResponse
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/emails/list [get]
+func (h *handler) GetEmailPayloadsByWeekAndEmail(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	// Get required email parameter
+	email := r.URL.Query().Get("email")
+	if email == "" {
+		return apperror.ValidationError("Email parameter is required")
+	}
+
+	// Get optional parameters
+	status := r.URL.Query().Get("status")
+
+	// Parse pagination parameters with defaults
+	limitStr := r.URL.Query().Get("limit")
+	offsetStr := r.URL.Query().Get("offset")
+
+	limit := 10 // default
+	if limitStr != "" {
+		if parsedLimit, err := strconv.Atoi(limitStr); err == nil && parsedLimit > 0 {
+			limit = parsedLimit
+		}
+	}
+
+	offset := 0 // default
+	if offsetStr != "" {
+		if parsedOffset, err := strconv.Atoi(offsetStr); err == nil && parsedOffset >= 0 {
+			offset = parsedOffset
+		}
+	}
+
+	result, err := h.uc.GetEmailPayloadsByWeekAndEmail(ctx, email, status, limit, offset)
+	if err != nil {
+		h.logger.Error().Err(err).Str("email", email).Str("status", status).Int("limit", limit).Int("offset", offset).Msg("Failed to get email payloads by week and email")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccessWithMeta(w, r, http.StatusOK, "Success", result, map[string]interface{}{
+		"total":  result.Total,
+		"limit":  result.Limit,
+		"offset": result.Offset,
+	})
 }

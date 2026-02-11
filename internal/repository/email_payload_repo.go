@@ -26,6 +26,7 @@ type EmailPayloadRepository interface {
 	BatchValidate(ctx context.Context, studentIDs []string, emails []string) ([]entity.EmailPayload, error)
 	CountTodayEmails(ctx context.Context, status string) (int64, error)
 	CountWeeklyEmails(ctx context.Context, status string) (int64, error)
+	GetEmailPayloadsByWeekAndEmail(ctx context.Context, email, status string, weekStart, weekEnd time.Time, limit, offset int) ([]entity.EmailPayload, int64, error)
 }
 
 type emailPayloadRepo struct {
@@ -337,4 +338,47 @@ func (r *emailPayloadRepo) CountWeeklyEmails(ctx context.Context, status string)
 	}
 
 	return count, nil
+}
+
+func (r *emailPayloadRepo) GetEmailPayloadsByWeekAndEmail(ctx context.Context, email, status string, weekStart, weekEnd time.Time, limit, offset int) ([]entity.EmailPayload, int64, error) {
+	if r.collection == nil {
+		return nil, 0, fmt.Errorf("job retargeting database not available")
+	}
+
+	filter := bson.M{
+		"payload.email": email,
+		"createdAt": bson.M{
+			"$gte": weekStart,
+			"$lt":  weekEnd,
+		},
+	}
+
+	if status != "" {
+		filter["status"] = status
+	}
+
+	// Get total count
+	total, err := r.collection.CountDocuments(ctx, filter)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to count email payloads: %w", err)
+	}
+
+	// Get documents with pagination
+	findOptions := options.Find()
+	findOptions.SetSort(bson.D{{Key: "createdAt", Value: -1}})
+	findOptions.SetSkip(int64(offset))
+	findOptions.SetLimit(int64(limit))
+
+	cursor, err := r.collection.Find(ctx, filter, findOptions)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to find email payloads: %w", err)
+	}
+	defer cursor.Close(ctx)
+
+	var payloads []entity.EmailPayload
+	if err = cursor.All(ctx, &payloads); err != nil {
+		return nil, 0, fmt.Errorf("failed to decode email payloads: %w", err)
+	}
+
+	return payloads, total, nil
 }

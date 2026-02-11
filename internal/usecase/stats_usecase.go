@@ -23,6 +23,7 @@ type StatsUseCase interface {
 	GetTodayEmailPayloadStats(ctx context.Context, status string) (*dto.EmailPayloadStatsResponse, error)
 	GetTodayEmailCount(ctx context.Context, status string) (*dto.TodayEmailCountResponse, error)
 	GetWeeklyEmailCount(ctx context.Context, status string) (*dto.WeeklyEmailCountResponse, error)
+	GetEmailPayloadsByWeekAndEmail(ctx context.Context, email, status string, limit, offset int) (*dto.EmailPayloadListResponse, error)
 }
 
 type statsUseCase struct {
@@ -296,5 +297,38 @@ func (u *statsUseCase) GetWeeklyEmailCount(ctx context.Context, status string) (
 		Count:     count,
 		WeekStart: weekStart,
 		WeekEnd:   weekEnd,
+	}, nil
+}
+
+func (u *statsUseCase) GetEmailPayloadsByWeekAndEmail(ctx context.Context, email, status string, limit, offset int) (*dto.EmailPayloadListResponse, error) {
+	// Set default pagination values
+	if limit <= 0 {
+		limit = 10
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	if offset < 0 {
+		offset = 0
+	}
+
+	// Calculate week boundaries
+	now := time.Now()
+	weekStart := time.Date(now.Year(), now.Month(), now.Day()-int(now.Weekday()), 0, 0, 0, 0, now.Location())
+	weekEnd := weekStart.Add(7 * 24 * time.Hour)
+
+	payloads, total, err := u.emailPayloadRepo.GetEmailPayloadsByWeekAndEmail(ctx, email, status, weekStart, weekEnd, limit, offset)
+	if err != nil {
+		u.logger.Error().Err(err).Str("email", email).Str("status", status).Msg("Failed to get email payloads by week and email")
+		return nil, err
+	}
+
+	return &dto.EmailPayloadListResponse{
+		EmailPayloads: payloads,
+		Total:         total,
+		Limit:         limit,
+		Offset:        offset,
+		WeekStart:     weekStart,
+		WeekEnd:       weekEnd,
 	}, nil
 }
