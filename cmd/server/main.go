@@ -86,9 +86,10 @@ func main() {
 	// Repository Initialization
 	emailPayloadRepo := repository.NewEmailPayloadRepo(dbs.JobRetargeting)
 	userSessionRepo := repository.NewUserSessionRepo(dbs.Profile)
+	sessionCountRepo := repository.NewSessionCountRepo(dbs.JobRetargeting)
 
 	// UseCase Initialization
-	statsUC := usecase.NewStatsUseCase(emailPayloadRepo, userSessionRepo, logger)
+	statsUC := usecase.NewStatsUseCase(emailPayloadRepo, userSessionRepo, sessionCountRepo, logger)
 	recipientsUC := usecase.NewRecipientUseCase(emailPayloadRepo, logger)
 
 	// Validator Initialization

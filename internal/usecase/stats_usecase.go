@@ -17,18 +17,23 @@ type StatsUseCase interface {
 	GetDailyRecipients(ctx context.Context, date string) (*dto.DailyRecipientsResponse, error)
 	GetTodayEmails(ctx context.Context) (*dto.TodayEmailsResponse, error)
 	GetLast30DaysActiveUsers(ctx context.Context) (*dto.Last30DaysActiveUsersResponse, error)
+	GetTodaySessionStats(ctx context.Context) (*dto.TodaySessionStatsResponse, error)
+	GetWeeklySessionStats(ctx context.Context) (*dto.WeeklySessionStatsResponse, error)
+	GetTotalSessionCount(ctx context.Context) (int64, error)
 }
 
 type statsUseCase struct {
 	emailPayloadRepo repository.EmailPayloadRepository
 	userSessionRepo  repository.UserSessionRepository
+	sessionCountRepo repository.SessionCountRepository
 	logger           zerolog.Logger
 }
 
-func NewStatsUseCase(emailPayloadRepo repository.EmailPayloadRepository, userSessionRepo repository.UserSessionRepository, logger zerolog.Logger) StatsUseCase {
+func NewStatsUseCase(emailPayloadRepo repository.EmailPayloadRepository, userSessionRepo repository.UserSessionRepository, sessionCountRepo repository.SessionCountRepository, logger zerolog.Logger) StatsUseCase {
 	return &statsUseCase{
 		emailPayloadRepo: emailPayloadRepo,
 		userSessionRepo:  userSessionRepo,
+		sessionCountRepo: sessionCountRepo,
 		logger:           logger,
 	}
 }
@@ -150,4 +155,87 @@ func (u *statsUseCase) GetLast30DaysActiveUsers(ctx context.Context) (*dto.Last3
 		StartDate: startDate,
 		EndDate:   endDate,
 	}, nil
+}
+
+func (u *statsUseCase) GetTodaySessionStats(ctx context.Context) (*dto.TodaySessionStatsResponse, error) {
+	aggregation, err := u.sessionCountRepo.GetTodaySessionStats(ctx)
+	if err != nil {
+		u.logger.Error().Err(err).Msg("Failed to get today's session stats")
+		return nil, err
+	}
+
+	now := time.Now()
+	// Use local timezone for display (but query uses UTC)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+
+	// Check if no records found
+	if aggregation.RecordCount == 0 {
+		return &dto.TodaySessionStatsResponse{
+			TotalCount:              0,
+			StudentCount:            0,
+			HasJobPreferenceCount:   0,
+			HasWorkExperienceCount:  0,
+			HasJobApplicationsCount: 0,
+			Date:                    today,
+			RecordCount:             0,
+		}, nil
+	}
+
+	return &dto.TodaySessionStatsResponse{
+		TotalCount:              aggregation.TotalCount,
+		StudentCount:            aggregation.StudentCount,
+		HasJobPreferenceCount:   aggregation.HasJobPreferenceCount,
+		HasWorkExperienceCount:  aggregation.HasWorkExperienceCount,
+		HasJobApplicationsCount: aggregation.HasJobApplicationsCount,
+		Date:                    today,
+		RecordCount:             aggregation.RecordCount,
+	}, nil
+}
+
+func (u *statsUseCase) GetWeeklySessionStats(ctx context.Context) (*dto.WeeklySessionStatsResponse, error) {
+	now := time.Now()
+	// Weekly date range: from Sunday 00:00:00 to next Sunday 00:00:00 (use UTC for query)
+	weekStart := time.Date(now.Year(), now.Month(), now.Day()-int(now.Weekday()), 0, 0, 0, 0, time.UTC)
+	weekEnd := weekStart.Add(7 * 24 * time.Hour)
+
+	aggregation, err := u.sessionCountRepo.GetWeeklySessionStats(ctx, weekStart, weekEnd)
+	if err != nil {
+		u.logger.Error().Err(err).Msg("Failed to get weekly session stats")
+		return nil, err
+	}
+
+	// Check if no records found
+	if aggregation.RecordCount == 0 {
+		return &dto.WeeklySessionStatsResponse{
+			TotalCount:              0,
+			StudentCount:            0,
+			HasJobPreferenceCount:   0,
+			HasWorkExperienceCount:  0,
+			HasJobApplicationsCount: 0,
+			WeekStart:               weekStart,
+			WeekEnd:                 weekEnd,
+			RecordCount:             0,
+		}, nil
+	}
+
+	return &dto.WeeklySessionStatsResponse{
+		TotalCount:              aggregation.TotalCount,
+		StudentCount:            aggregation.StudentCount,
+		HasJobPreferenceCount:   aggregation.HasJobPreferenceCount,
+		HasWorkExperienceCount:  aggregation.HasWorkExperienceCount,
+		HasJobApplicationsCount: aggregation.HasJobApplicationsCount,
+		WeekStart:               weekStart,
+		WeekEnd:                 weekEnd,
+		RecordCount:             aggregation.RecordCount,
+	}, nil
+}
+
+func (u *statsUseCase) GetTotalSessionCount(ctx context.Context) (int64, error) {
+	count, err := u.sessionCountRepo.GetTotalSessionCount(ctx)
+	if err != nil {
+		u.logger.Error().Err(err).Msg("Failed to get total session count")
+		return 0, err
+	}
+
+	return count, nil
 }

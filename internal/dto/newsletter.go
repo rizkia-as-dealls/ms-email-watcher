@@ -126,6 +126,27 @@ type Last30DaysActiveUsersResponse struct {
 	EndDate   time.Time `json:"end_date"`
 }
 
+type TodaySessionStatsResponse struct {
+	TotalCount              int64     `json:"total_count"`
+	StudentCount            int64     `json:"student_count"`
+	HasJobPreferenceCount   int64     `json:"has_job_preference_count"`
+	HasWorkExperienceCount  int64     `json:"has_work_experience_count"`
+	HasJobApplicationsCount int64     `json:"has_job_applications_count"`
+	Date                    time.Time `json:"date"`
+	RecordCount             int64     `json:"record_count"`
+}
+
+type WeeklySessionStatsResponse struct {
+	TotalCount              int64     `json:"total_count"`
+	StudentCount            int64     `json:"student_count"`
+	HasJobPreferenceCount   int64     `json:"has_job_preference_count"`
+	HasWorkExperienceCount  int64     `json:"has_work_experience_count"`
+	HasJobApplicationsCount int64     `json:"has_job_applications_count"`
+	WeekStart               time.Time `json:"week_start"`
+	WeekEnd                 time.Time `json:"week_end"`
+	RecordCount             int64     `json:"record_count"`
+}
+
 type ErrorResponse struct {
 	Error   string `json:"error"`
 	Message string `json:"message"`

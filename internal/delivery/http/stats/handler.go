@@ -111,3 +111,65 @@ func (h *handler) GetLast30DaysActiveUsers(w http.ResponseWriter, r *http.Reques
 
 	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
 }
+
+// @Summary Get today's session statistics
+// @Description Returns aggregated session statistics for today from usersessioncount collection
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Success 200 {object} dto.TodaySessionStatsResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/sessions/today [get]
+func (h *handler) GetTodaySessionStats(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	result, err := h.uc.GetTodaySessionStats(ctx)
+	if err != nil {
+		h.logger.Error().Err(err).Msg("Failed to get today's session stats")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}
+
+// @Summary Get weekly session statistics
+// @Description Returns aggregated session statistics for current week from usersessioncount collection (Sunday 6:00 AM to next Sunday 6:00 AM)
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Success 200 {object} dto.WeeklySessionStatsResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/sessions/weekly [get]
+func (h *handler) GetWeeklySessionStats(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	result, err := h.uc.GetWeeklySessionStats(ctx)
+	if err != nil {
+		h.logger.Error().Err(err).Msg("Failed to get weekly session stats")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}
+
+// @Summary Get total session count for debugging
+// @Description Returns total count of all documents in usersessioncount collection
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/sessions/debug-total [get]
+func (h *handler) GetTotalSessionCount(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	count, err := h.uc.GetTotalSessionCount(ctx)
+	if err != nil {
+		h.logger.Error().Err(err).Msg("Failed to get total session count")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", map[string]interface{}{
+		"total_count": count,
+	})
+}
