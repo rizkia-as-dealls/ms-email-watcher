@@ -1,0 +1,41 @@
+basePath: /v1/face-recognition
+definitions:
+  response.StandardResponse:
+    properties:
+      data: {}
+      message:
+        type: string
+      request_id:
+        type: string
+      trace_id:
+        type: string
+    type: object
+host: api-dev.sejutacita.id
+info:
+  contact:
+    name: Dealls Engineering
+    url: https://github.com/Sejutacita
+  description: 'Basic Authentication with ClientID as username (format: Basic base64(ClientID:1))'
+  title: Integration Employer Dealls API
+  version: "1.0"
+paths:
+  /readiness:
+    get:
+      description: Health check for service
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.StandardResponse'
+      summary: Health Check
+      tags:
+      - health
+securityDefinitions:
+  BasicAuth:
+    type: basic
+  BearerAuth:
+    description: 'Bearer Token Authentication (format: Bearer <token>)'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

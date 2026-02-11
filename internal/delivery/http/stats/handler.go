@@ -1,0 +1,93 @@
+package stats
+
+import (
+	"net/http"
+
+	"github.com/Sejutacita/ms-email-watcher/internal/delivery/response"
+	"github.com/Sejutacita/ms-email-watcher/internal/pkg/apperror"
+	"github.com/Sejutacita/ms-email-watcher/internal/tracer"
+	"github.com/Sejutacita/ms-email-watcher/internal/usecase"
+	"github.com/rs/zerolog"
+)
+
+type handler struct {
+	logger zerolog.Logger
+	tracer tracer.Tracer
+	uc     usecase.StatsUseCase
+}
+
+func NewStatsHandler(logger zerolog.Logger, tracer tracer.Tracer, uc usecase.StatsUseCase) *handler {
+	return &handler{
+		logger: logger,
+		tracer: tracer,
+		uc:     uc,
+	}
+}
+
+// @Summary Get weekly recipients statistics
+// @Description Returns the total number of unique recipients for the current week
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Success 200 {object} dto.WeeklyRecipientsResponse
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/recipients/weekly [get]
+func (h *handler) GetWeeklyRecipients(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	result, err := h.uc.GetWeeklyRecipients(ctx)
+	if err != nil {
+		h.logger.Error().Err(err).Msg("Failed to get weekly recipients")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}
+
+// @Summary Get daily recipients statistics
+// @Description Returns the recipient statistics for a specific date
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Param date query string false "Date in YYYY-MM-DD format (defaults to today)"
+// @Success 200 {object} dto.DailyRecipientsResponse
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/recipients/daily [get]
+func (h *handler) GetDailyRecipients(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	date := r.URL.Query().Get("date")
+
+	result, err := h.uc.GetDailyRecipients(ctx, date)
+	if err != nil {
+		h.logger.Error().Err(err).Str("date", date).Msg("Failed to get daily recipients")
+		if err.Error() == "parsing time" {
+			return apperror.ValidationError("Invalid date format. Use YYYY-MM-DD")
+		}
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}
+
+// @Summary Get today's email statistics
+// @Description Returns email delivery statistics for today
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Success 200 {object} dto.TodayEmailsResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/emails/today [get]
+func (h *handler) GetTodayEmails(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	result, err := h.uc.GetTodayEmails(ctx)
+	if err != nil {
+		h.logger.Error().Err(err).Msg("Failed to get today's emails")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}

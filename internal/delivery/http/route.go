@@ -1,0 +1,53 @@
+package http
+
+import (
+	stdHttp "net/http"
+
+	deliveryDeps "github.com/Sejutacita/ms-email-watcher/internal/delivery/http/deps"
+	"github.com/Sejutacita/ms-email-watcher/internal/delivery/http/health"
+	"github.com/Sejutacita/ms-email-watcher/internal/delivery/http/middleware"
+	"github.com/Sejutacita/ms-email-watcher/internal/delivery/http/recipients"
+	"github.com/Sejutacita/ms-email-watcher/internal/delivery/http/router"
+	"github.com/Sejutacita/ms-email-watcher/internal/delivery/http/stats"
+
+	httpSwagger "github.com/swaggo/http-swagger"
+)
+
+func SetupHandler(deps deliveryDeps.Deps) stdHttp.Handler {
+	// Initialize handlers
+	healthHandler := health.NewHealthHandler(deps.Logger, deps.Tracer)
+	statsHandler := stats.NewStatsHandler(deps.Logger, deps.Tracer, deps.StatsUC)
+	recipientsHandler := recipients.NewRecipientsHandler(deps.Logger, deps.Tracer, deps.RecipientsUC)
+
+	r := router.NewRouter()
+
+	// Configure exception handler for router
+	r.SetErrorHandler(middleware.ErrorHandlingMiddleware(deps.ExceptionHandler))
+
+	// Apply global middleware
+	r.Use(middleware.TracingMiddleware(deps.Tracer))
+	r.Use(middleware.RecoveryMiddleware(deps.Logger, deps.ExceptionHandler))
+	r.Use(middleware.RequestIDMiddleware())
+	r.Use(middleware.LoggingMiddleware(deps.Logger))
+
+	// Route without prefix
+	r.Handle(stdHttp.MethodGet, "/readiness", healthHandler.Check)
+
+	// Route group with prefix
+	api := r.Group(deps.Cfg.RoutePrefix)
+
+	api.HandlePrefix(stdHttp.MethodGet, "/swagger/", httpSwagger.WrapHandler)
+
+	// QA Statistics endpoints
+	api.Handle(stdHttp.MethodGet, "/stats/recipients/weekly", statsHandler.GetWeeklyRecipients)
+	api.Handle(stdHttp.MethodGet, "/stats/recipients/daily", statsHandler.GetDailyRecipients)
+	api.Handle(stdHttp.MethodGet, "/stats/emails/today", statsHandler.GetTodayEmails)
+
+	// QA Recipients endpoints
+	api.Handle(stdHttp.MethodGet, "/recipients", recipientsHandler.GetRecipients)
+	api.Handle(stdHttp.MethodGet, "/recipients/{id}", recipientsHandler.GetRecipientByID)
+	api.Handle(stdHttp.MethodGet, "/delivery/check", recipientsHandler.GetDeliveryStatus)
+	api.Handle(stdHttp.MethodPost, "/validation/batch", recipientsHandler.BatchValidation)
+
+	return r
+}
