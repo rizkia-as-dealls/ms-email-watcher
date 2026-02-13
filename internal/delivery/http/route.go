@@ -15,7 +15,7 @@ import (
 
 func SetupHandler(deps deliveryDeps.Deps) stdHttp.Handler {
 	// Initialize handlers
-	healthHandler := health.NewHealthHandler(deps.Logger, deps.Tracer)
+	healthHandler := health.NewHealthHandler(deps.Logger, deps.Tracer, deps.MongoClient)
 	statsHandler := stats.NewStatsHandler(deps.Logger, deps.Tracer, deps.StatsUC)
 	recipientsHandler := recipients.NewRecipientsHandler(deps.Logger, deps.Tracer, deps.RecipientsUC)
 
@@ -42,6 +42,8 @@ func SetupHandler(deps deliveryDeps.Deps) stdHttp.Handler {
 	api.Handle(stdHttp.MethodGet, "/stats/recipients/weekly", statsHandler.GetWeeklyRecipients)
 	api.Handle(stdHttp.MethodGet, "/stats/recipients/daily", statsHandler.GetDailyRecipients)
 	api.Handle(stdHttp.MethodGet, "/stats/emails/today", statsHandler.GetTodayEmails)
+	api.Handle(stdHttp.MethodGet, "/stats/today", statsHandler.GetTodayStatistics)
+	api.Handle(stdHttp.MethodGet, "/stats/weekly", statsHandler.GetWeeklyStatistics)
 	api.Handle(stdHttp.MethodGet, "/stats/users/active-count", statsHandler.GetLast30DaysActiveUsers)
 
 	// QA Session Monitoring endpoints

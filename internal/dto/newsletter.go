@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/Sejutacita/ms-email-watcher/internal/entity"
@@ -15,20 +16,128 @@ type WeeklyRecipientsResponse struct {
 	DeliveryRate    float64   `json:"delivery_rate"`
 }
 
-type DailyRecipientsResponse struct {
-	Date            time.Time `json:"date"`
-	TotalRecipients int64     `json:"total_recipients"`
-	EmailsSent      int64     `json:"emails_sent"`
-	Failed          int64     `json:"failed"`
-	DeliveryRate    float64   `json:"delivery_rate"`
+type TodayEmailStatisticsResponse struct {
+	Date               time.Time    `json:"date"`
+	TotalRecipients    int64        `json:"total_recipients"`
+	EmailsSent         int64        `json:"emails_sent"`
+	TotalSent          int64        `json:"total_sent"`
+	Pending            int64        `json:"pending"`
+	Failed             int64        `json:"failed"`
+	DeliveryRate       float64      `json:"delivery_rate"`
+	SuccessRate        float64      `json:"success_rate"`
+	HourlyDistribution []HourlyStat `json:"hourly_distribution"`
 }
 
-type TodayEmailsResponse struct {
-	Date        time.Time `json:"date"`
-	TotalSent   int64     `json:"total_sent"`
-	Pending     int64     `json:"pending"`
-	Failed      int64     `json:"failed"`
-	SuccessRate float64   `json:"success_rate"`
+// Type aliases for backward compatibility
+type DailyRecipientsResponse = TodayEmailStatisticsResponse
+type TodayEmailsResponse = TodayEmailStatisticsResponse
+
+type HourlyStat struct {
+	Hour    int   `json:"hour"`
+	Sent    int64 `json:"sent"`
+	Pending int64 `json:"pending"`
+	Failed  int64 `json:"failed"`
+}
+
+type EmailListResponse struct {
+	Date       string         `json:"date"`
+	HourRange  string         `json:"hour_range"`
+	TotalCount int64          `json:"total_count"`
+	Emails     []EmailSummary `json:"emails"`
+}
+
+type EmailSummary struct {
+	Email  string     `json:"email"`
+	Status string     `json:"status"`
+	SentAt *time.Time `json:"sent_at"`
+}
+
+type EmailListRequest struct {
+	Date      string     `form:"date" json:"date"`
+	Hour      *int       `form:"hour" json:"hour"`
+	StartHour *int       `form:"start_hour" json:"start_hour"`
+	EndHour   *int       `form:"end_hour" json:"end_hour"`
+	StartTime *time.Time `form:"start_time" json:"start_time"`
+	EndTime   *time.Time `form:"end_time" json:"end_time"`
+	Status    string     `form:"status" json:"status"`
+	Limit     int        `form:"limit" json:"limit"`
+}
+
+func (r *EmailListRequest) SetDefaults() {
+	if r.Limit == 0 {
+		r.Limit = 100
+	}
+}
+
+func (r *EmailListRequest) Validate() error {
+	if r.Date == "" {
+		return fmt.Errorf("date is required")
+	}
+
+	hasSingleHour := r.Hour != nil
+	hasRangeHours := r.StartHour != nil && r.EndHour != nil
+
+	if !hasSingleHour && !hasRangeHours {
+		return fmt.Errorf("either hour or start_hour+end_hour is required")
+	}
+
+	if hasSingleHour {
+		if *r.Hour < 0 || *r.Hour > 23 {
+			return fmt.Errorf("hour must be between 0 and 23")
+		}
+	}
+
+	if hasRangeHours {
+		if *r.StartHour < 0 || *r.StartHour > 23 {
+			return fmt.Errorf("start_hour must be between 0 and 23")
+		}
+		if *r.EndHour < 1 || *r.EndHour > 24 {
+			return fmt.Errorf("end_hour must be between 1 and 24")
+		}
+		if *r.StartHour >= *r.EndHour {
+			return fmt.Errorf("start_hour must be less than end_hour")
+		}
+	}
+
+	return nil
+}
+
+type WeeklyEmailStatisticsResponse struct {
+	Year              int         `json:"year"`
+	WeekNumber        int         `json:"week_number"`
+	WeekStart         time.Time   `json:"week_start"`
+	WeekEnd           time.Time   `json:"week_end"`
+	TotalRecipients   int64       `json:"total_recipients"`
+	EmailsSent        int64       `json:"emails_sent"`
+	TotalSent         int64       `json:"total_sent"`
+	Pending           int64       `json:"pending"`
+	Failed            int64       `json:"failed"`
+	DeliveryRate      float64     `json:"delivery_rate"`
+	SuccessRate       float64     `json:"success_rate"`
+	DailyDistribution []DailyStat `json:"daily_distribution"`
+}
+
+type DailyStat struct {
+	Day     int    `json:"day"`
+	Date    string `json:"date"`
+	Sent    int64  `json:"sent"`
+	Pending int64  `json:"pending"`
+	Failed  int64  `json:"failed"`
+}
+
+type WeeklyStatisticsRequest struct {
+	Year int `form:"year" json:"year"`
+	Week int `form:"week" json:"week"`
+}
+
+func (r *WeeklyStatisticsRequest) Validate() error {
+	if r.Year == 0 {
+		return fmt.Errorf("year is required")
+	}
+	if r.Week < 1 || r.Week > 53 {
+		return fmt.Errorf("week must be between 1 and 53")
+	}
+	return nil
 }
 
 type RecipientResponse struct {
@@ -47,7 +156,7 @@ type JobRecommendationResponse struct {
 	CompanyName         string              `json:"company_name"`
 	SimilarityScore     float64             `json:"similarity_score"`
 	SalaryRange         *entity.SalaryRange `json:"salary_range,omitempty"`
-	Location            string              `json:"location,omitempty"`
+	Location            interface{}         `json:"location,omitempty"`
 	CompanyIndustryName string              `json:"company_industry_name,omitempty"`
 }
 

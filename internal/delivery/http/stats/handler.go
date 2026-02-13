@@ -3,8 +3,10 @@ package stats
 import (
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/Sejutacita/ms-email-watcher/internal/delivery/response"
+	"github.com/Sejutacita/ms-email-watcher/internal/dto"
 	"github.com/Sejutacita/ms-email-watcher/internal/pkg/apperror"
 	"github.com/Sejutacita/ms-email-watcher/internal/tracer"
 	"github.com/Sejutacita/ms-email-watcher/internal/usecase"
@@ -263,10 +265,38 @@ func (h *handler) GetWeeklyEmailCount(w http.ResponseWriter, r *http.Request) er
 func (h *handler) GetEmailPayloadsByWeekAndEmail(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 
-	// Get required email parameter
+	// Check for week-based query parameters (new logic)
+	weekStr := r.URL.Query().Get("week")
+	startDateStr := r.URL.Query().Get("start_date")
+	endDateStr := r.URL.Query().Get("end_date")
+	startTimeStr := r.URL.Query().Get("start_time")
+	endTimeStr := r.URL.Query().Get("end_time")
+
+	// Get email parameter for backward compatibility check
 	email := r.URL.Query().Get("email")
-	if email == "" {
-		return apperror.ValidationError("Email parameter is required")
+
+	// If week/date/time parameters are present, use the new flexible endpoint
+	if weekStr != "" || (startDateStr != "" && endDateStr != "") || (startTimeStr != "" && endTimeStr != "") {
+		return h.getEmailListByFlexibleRange(w, r)
+	}
+
+	// Check for old date + hour range parameters (backward compatibility)
+	date := r.URL.Query().Get("date")
+	hourStr := r.URL.Query().Get("hour")
+	startHourStr := r.URL.Query().Get("start_hour")
+	endHourStr := r.URL.Query().Get("end_hour")
+
+	// If date + hour parameters are present, use the hour range logic
+	if date != "" && (hourStr != "" || (startHourStr != "" && endHourStr != "")) {
+		return h.getEmailListByHourRange(w, r)
+	}
+
+	// If no new parameters but email is provided, use old behavior
+	if email != "" {
+		// Continue with old logic below
+	} else {
+		// Default: current week (when no parameters provided)
+		return h.getEmailListByFlexibleRange(w, r)
 	}
 
 	// Get optional parameters
@@ -301,4 +331,223 @@ func (h *handler) GetEmailPayloadsByWeekAndEmail(w http.ResponseWriter, r *http.
 		"limit":  result.Limit,
 		"offset": result.Offset,
 	})
+}
+
+// @Summary Get today email statistics
+// @Description Returns comprehensive email statistics for today or specified date with hourly distribution
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Param date query string false "Date in YYYY-MM-DD format (defaults to today)"
+// @Success 200 {object} dto.TodayEmailStatisticsResponse
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/today [get]
+func (h *handler) GetTodayStatistics(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	date := r.URL.Query().Get("date")
+
+	result, err := h.uc.GetTodayStatistics(ctx, date)
+	if err != nil {
+		h.logger.Error().Err(err).Str("date", date).Msg("Failed to get today statistics")
+		if err.Error() == "parsing time" {
+			return apperror.ValidationError("Invalid date format. Use YYYY-MM-DD")
+		}
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}
+
+// getEmailListByHourRange handles the new email list by hour range logic
+func (h *handler) getEmailListByHourRange(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	date := r.URL.Query().Get("date")
+	hourStr := r.URL.Query().Get("hour")
+	startHourStr := r.URL.Query().Get("start_hour")
+	endHourStr := r.URL.Query().Get("end_hour")
+	status := r.URL.Query().Get("status")
+	limitStr := r.URL.Query().Get("limit")
+
+	limit := 100 // default
+	if limitStr != "" {
+		if parsedLimit, err := strconv.Atoi(limitStr); err == nil && parsedLimit > 0 {
+			limit = parsedLimit
+		}
+	}
+
+	req := dto.EmailListRequest{
+		Date:   date,
+		Status: status,
+		Limit:  limit,
+	}
+
+	if hourStr != "" {
+		hour, err := strconv.Atoi(hourStr)
+		if err != nil {
+			return apperror.ValidationError("Invalid hour format")
+		}
+		req.Hour = &hour
+	} else {
+		startHour, err := strconv.Atoi(startHourStr)
+		if err != nil {
+			return apperror.ValidationError("Invalid start_hour format")
+		}
+		endHour, err := strconv.Atoi(endHourStr)
+		if err != nil {
+			return apperror.ValidationError("Invalid end_hour format")
+		}
+		req.StartHour = &startHour
+		req.EndHour = &endHour
+	}
+
+	result, err := h.uc.GetEmailListByHourRange(ctx, req)
+	if err != nil {
+		h.logger.Error().Err(err).Str("date", date).Msg("Failed to get email list by hour range")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}
+
+// getEmailListByFlexibleRange handles email list by week number, date range, or time range
+func (h *handler) getEmailListByFlexibleRange(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	yearStr := r.URL.Query().Get("year")
+	weekStr := r.URL.Query().Get("week")
+	startDateStr := r.URL.Query().Get("start_date")
+	endDateStr := r.URL.Query().Get("end_date")
+	startTimeStr := r.URL.Query().Get("start_time")
+	endTimeStr := r.URL.Query().Get("end_time")
+	status := r.URL.Query().Get("status")
+	limitStr := r.URL.Query().Get("limit")
+
+	limit := 100 // default
+	if limitStr != "" {
+		if parsedLimit, err := strconv.Atoi(limitStr); err == nil && parsedLimit > 0 {
+			limit = parsedLimit
+		}
+	}
+
+	var startTime, endTime time.Time
+	var err error
+
+	// Priority 1: Time range (most specific)
+	if startTimeStr != "" && endTimeStr != "" {
+		startTime, err = time.Parse(time.RFC3339, startTimeStr)
+		if err != nil {
+			return apperror.ValidationError("Invalid start_time format. Use RFC3339 format (e.g., 2026-02-11T08:00:00Z)")
+		}
+		endTime, err = time.Parse(time.RFC3339, endTimeStr)
+		if err != nil {
+			return apperror.ValidationError("Invalid end_time format. Use RFC3339 format")
+		}
+	} else if startDateStr != "" && endDateStr != "" {
+		// Priority 2: Date range
+		startTime, err = time.Parse("2006-01-02", startDateStr)
+		if err != nil {
+			return apperror.ValidationError("Invalid start_date format. Use YYYY-MM-DD")
+		}
+		endTime, err = time.Parse("2006-01-02", endDateStr)
+		if err != nil {
+			return apperror.ValidationError("Invalid end_date format. Use YYYY-MM-DD")
+		}
+		endTime = endTime.Add(24 * time.Hour) // Include the full end date
+	} else if weekStr != "" {
+		// Priority 3: Week number (with optional year, defaults to current year)
+		week, err := strconv.Atoi(weekStr)
+		if err != nil {
+			return apperror.ValidationError("Invalid week format")
+		}
+
+		year := time.Now().Year()
+		if yearStr != "" {
+			year, err = strconv.Atoi(yearStr)
+			if err != nil {
+				return apperror.ValidationError("Invalid year format")
+			}
+		}
+
+		// Calculate week start (Monday) and end (Sunday)
+		startTime = getWeekStart(year, week)
+		endTime = startTime.Add(7 * 24 * time.Hour)
+	} else {
+		// Default: current week
+		now := time.Now()
+		_, currentWeek := now.ISOWeek()
+		startTime = getWeekStart(now.Year(), currentWeek)
+		endTime = startTime.Add(7 * 24 * time.Hour)
+	}
+
+	req := dto.EmailListRequest{
+		StartTime: &startTime,
+		EndTime:   &endTime,
+		Status:    status,
+		Limit:     limit,
+	}
+
+	result, err := h.uc.GetEmailListByTimeRange(ctx, req)
+	if err != nil {
+		h.logger.Error().Err(err).Msg("Failed to get email list by flexible range")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
+}
+
+// getWeekStart calculates the Monday of the specified ISO week and year
+func getWeekStart(year, week int) time.Time {
+	// January 4th is always in the first week of the year
+	jan4 := time.Date(year, 1, 4, 0, 0, 0, 0, time.UTC)
+
+	// Find the Monday of week 1
+	week1Monday := jan4.Add(-time.Duration((int(jan4.Weekday())+6)%7) * 24 * time.Hour)
+
+	// Calculate the Monday of the requested week
+	weekStart := week1Monday.Add(time.Duration(week-1) * 7 * 24 * time.Hour)
+
+	return weekStart
+}
+
+// @Summary Get weekly email statistics
+// @Description Returns comprehensive email statistics for a specific ISO week with daily distribution
+// @Tags stats
+// @Accept json
+// @Produce json
+// @Param year query int true "Year (e.g., 2026)"
+// @Param week query int true "Week number (1-53)"
+// @Success 200 {object} dto.WeeklyEmailStatisticsResponse
+// @Failure 400 {object} dto.ErrorResponse
+// @Failure 500 {object} dto.ErrorResponse
+// @Router /stats/weekly [get]
+func (h *handler) GetWeeklyStatistics(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+
+	yearStr := r.URL.Query().Get("year")
+	weekStr := r.URL.Query().Get("week")
+
+	if yearStr == "" || weekStr == "" {
+		return apperror.ValidationError("Both year and week parameters are required")
+	}
+
+	year, err := strconv.Atoi(yearStr)
+	if err != nil {
+		return apperror.ValidationError("Invalid year format")
+	}
+
+	week, err := strconv.Atoi(weekStr)
+	if err != nil {
+		return apperror.ValidationError("Invalid week format")
+	}
+
+	result, err := h.uc.GetWeeklyStatistics(ctx, year, week)
+	if err != nil {
+		h.logger.Error().Err(err).Int("year", year).Int("week", week).Msg("Failed to get weekly statistics")
+		return apperror.InternalError(err)
+	}
+
+	return response.StandardSuccess(w, r, http.StatusOK, "Success", result)
 }

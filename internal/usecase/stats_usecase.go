@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/Sejutacita/ms-email-watcher/internal/dto"
@@ -24,6 +25,10 @@ type StatsUseCase interface {
 	GetTodayEmailCount(ctx context.Context, status string) (*dto.TodayEmailCountResponse, error)
 	GetWeeklyEmailCount(ctx context.Context, status string) (*dto.WeeklyEmailCountResponse, error)
 	GetEmailPayloadsByWeekAndEmail(ctx context.Context, email, status string, limit, offset int) (*dto.EmailPayloadListResponse, error)
+	GetTodayStatistics(ctx context.Context, date string) (*dto.TodayEmailStatisticsResponse, error)
+	GetEmailListByHourRange(ctx context.Context, req dto.EmailListRequest) (*dto.EmailListResponse, error)
+	GetEmailListByTimeRange(ctx context.Context, req dto.EmailListRequest) (*dto.EmailListResponse, error)
+	GetWeeklyStatistics(ctx context.Context, year, week int) (*dto.WeeklyEmailStatisticsResponse, error)
 }
 
 type statsUseCase struct {
@@ -331,4 +336,101 @@ func (u *statsUseCase) GetEmailPayloadsByWeekAndEmail(ctx context.Context, email
 		WeekStart:     weekStart,
 		WeekEnd:       weekEnd,
 	}, nil
+}
+
+func (u *statsUseCase) GetTodayStatistics(ctx context.Context, date string) (*dto.TodayEmailStatisticsResponse, error) {
+	var targetDate time.Time
+	var err error
+
+	if date == "" {
+		targetDate = time.Now()
+	} else {
+		targetDate, err = time.Parse("2006-01-02", date)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	dateStart := time.Date(targetDate.Year(), targetDate.Month(), targetDate.Day(), 0, 0, 0, 0, targetDate.Location())
+	dateEnd := dateStart.Add(24 * time.Hour)
+
+	stats, err := u.emailPayloadRepo.GetCompleteEmailStats(ctx, dateStart, dateEnd)
+	if err != nil {
+		u.logger.Error().Err(err).Msg("Failed to get today statistics")
+		return nil, err
+	}
+
+	return stats, nil
+}
+
+func (u *statsUseCase) GetEmailListByHourRange(ctx context.Context, req dto.EmailListRequest) (*dto.EmailListResponse, error) {
+	req.SetDefaults()
+
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
+
+	date, err := time.Parse("2006-01-02", req.Date)
+	if err != nil {
+		return nil, fmt.Errorf("invalid date format: %w", err)
+	}
+
+	var startHour, endHour int
+	if req.Hour != nil {
+		startHour = *req.Hour
+		endHour = startHour + 1
+	} else {
+		startHour = *req.StartHour
+		endHour = *req.EndHour
+	}
+
+	resp, err := u.emailPayloadRepo.GetEmailListByHourRange(ctx, date, startHour, endHour, req.Status, req.Limit)
+	if err != nil {
+		u.logger.Error().Err(err).Int("startHour", startHour).Int("endHour", endHour).Msg("Failed to get email list by hour range")
+		return nil, err
+	}
+
+	return resp, nil
+}
+
+func (u *statsUseCase) GetWeeklyStatistics(ctx context.Context, year, week int) (*dto.WeeklyEmailStatisticsResponse, error) {
+	// Calculate week start and end dates from ISO week number
+	weekStart := getWeekStart(year, week)
+	weekEnd := weekStart.Add(7 * 24 * time.Hour)
+
+	stats, err := u.emailPayloadRepo.GetWeeklyEmailStats(ctx, weekStart, weekEnd)
+	if err != nil {
+		u.logger.Error().Err(err).Int("year", year).Int("week", week).Msg("Failed to get weekly statistics")
+		return nil, err
+	}
+
+	return stats, nil
+}
+
+func (u *statsUseCase) GetEmailListByTimeRange(ctx context.Context, req dto.EmailListRequest) (*dto.EmailListResponse, error) {
+	if req.StartTime == nil || req.EndTime == nil {
+		return nil, fmt.Errorf("start_time and end_time are required")
+	}
+
+	resp, err := u.emailPayloadRepo.GetEmailListByTimeRange(ctx, *req.StartTime, *req.EndTime, req.Status, req.Limit)
+	if err != nil {
+		u.logger.Error().Err(err).Time("start", *req.StartTime).Time("end", *req.EndTime).Msg("Failed to get email list by time range")
+		return nil, err
+	}
+
+	return resp, nil
+}
+
+// getWeekStart calculates the Monday of the specified ISO week and year
+func getWeekStart(year, week int) time.Time {
+	// January 4th is always in the first week of the year
+	jan4 := time.Date(year, 1, 4, 0, 0, 0, 0, time.UTC)
+
+	// Find the Monday of week 1
+	week1Monday := jan4.Add(-time.Duration((int(jan4.Weekday())+6)%7) * 24 * time.Hour)
+
+	// Calculate the Monday of the requested week
+	weekStart := week1Monday.Add(time.Duration(week-1) * 7 * 24 * time.Hour)
+
+	return weekStart
 }

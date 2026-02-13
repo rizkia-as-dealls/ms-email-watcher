@@ -116,37 +116,119 @@
 					},
 					"response": []
 				},
-				{
-					"name": "Today's Email Statistics",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"pm.test(\"Status code is 200\", function () {",
-									"    pm.response.to.have.status(200);",
-									"});",
-									"pm.test(\"Response has email stats\", function () {",
-									"    const response = pm.response.json();",
-									"    pm.expect(response.data).to.have.property('total_sent');",
-									"    pm.expect(response.data).to.have.property('pending');",
-									"    pm.expect(response.data).to.have.property('success_rate');",
-									"});"
-								]
-							}
+			{
+				"name": "Today's Email Statistics",
+				"event": [
+					{
+						"listen": "test",
+						"script": {
+							"exec": [
+								"pm.test(\"Status code is 200\", function () {",
+								"    pm.response.to.have.status(200);",
+								"});",
+								"pm.test(\"Response has email stats\", function () {",
+								"    const response = pm.response.json();",
+								"    pm.expect(response.data).to.have.property('total_sent');",
+								"    pm.expect(response.data).to.have.property('pending');",
+								"    pm.expect(response.data).to.have.property('success_rate');",
+								"});"
+							]
 						}
-					],
-					"request": {
-						"method": "GET",
-						"header": [],
-						"url": {
-							"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/emails/today",
-							"host": ["baseUrl}}"],
-							"path": ["v1", "email-newsletter-qa", "stats", "emails", "today"]
-						}
-					},
-					"response": []
+					}
+				],
+				"request": {
+					"method": "GET",
+					"header": [],
+					"url": {
+						"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/emails/today",
+						"host": ["baseUrl}}"],
+						"path": ["v1", "email-newsletter-qa", "stats", "emails", "today"]
+					}
 				},
+				"response": []
+			},
+			{
+				"name": "Today's Complete Statistics",
+				"event": [
+					{
+						"listen": "test",
+						"script": {
+							"exec": [
+								"pm.test(\"Status code is 200\", function () {",
+								"    pm.response.to.have.status(200);",
+								"});",
+								"pm.test(\"Response has complete statistics with hourly distribution\", function () {",
+								"    const response = pm.response.json();",
+								"    pm.expect(response.data).to.have.property('date');",
+								"    pm.expect(response.data).to.have.property('total_sent');",
+								"    pm.expect(response.data).to.have.property('pending');",
+								"    pm.expect(response.data).to.have.property('hourly_distribution');",
+								"});"
+							]
+						}
+					}
+				],
+				"request": {
+					"method": "GET",
+					"header": [],
+					"url": {
+						"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/today?date={{date}}",
+						"host": ["{{baseUrl}}"],
+						"path": ["v1", "email-newsletter-qa", "stats", "today"],
+						"query": [
+							{
+								"key": "date",
+								"value": "{{date}}",
+								"description": "Optional: Date in YYYY-MM-DD format (defaults to today)"
+							}
+						]
+					}
+				},
+				"response": []
+			},
+			{
+				"name": "Weekly Complete Statistics",
+				"event": [
+					{
+						"listen": "test",
+						"script": {
+							"exec": [
+								"pm.test(\"Status code is 200\", function () {",
+								"    pm.response.to.have.status(200);",
+								"});",
+								"pm.test(\"Response has weekly statistics with daily distribution\", function () {",
+								"    const response = pm.response.json();",
+								"    pm.expect(response.data).to.have.property('year');",
+								"    pm.expect(response.data).to.have.property('week_number');",
+								"    pm.expect(response.data).to.have.property('daily_distribution');",
+								"});"
+							]
+						}
+					}
+				],
+				"request": {
+					"method": "GET",
+					"header": [],
+					"url": {
+						"raw": "{{baseUrl}}/v1/email-newsletter-qa/stats/weekly?year={{year}}&week={{week}}",
+						"host": ["{{baseUrl}}"],
+						"path": ["v1", "email-newsletter-qa", "stats", "weekly"],
+						"query": [
+							{
+								"key": "year",
+								"value": "{{year}}",
+								"description": "Required: Year (e.g., 2026)"
+							},
+							{
+								"key": "week",
+								"value": "{{week}}",
+								"description": "Required: Week number (1-53)"
+							}
+						]
+					}
+				},
+				"response": []
+			},
 				{
 					"name": "Today's Email Count",
 					"event": [
@@ -838,9 +920,15 @@
 					"if (!pm.variables.get('email1')) {",
 					"    pm.variables.set('email1', 'test1@example.com');",
 					"}",
-					"if (!pm.variables.get('email2')) {",
-					"    pm.variables.set('email2', 'test2@example.com');",
-					"}"
+				"if (!pm.variables.get('email2')) {",
+				"    pm.variables.set('email2', 'test2@example.com');",
+				"}",
+				"if (!pm.variables.get('year')) {",
+				"    pm.variables.set('year', '2026');",
+				"}",
+				"if (!pm.variables.get('week')) {",
+				"    pm.variables.set('week', '7');",
+				"}"
 				]
 			}
 		}
@@ -909,6 +997,16 @@
 		{
 			"key": "email2",
 			"value": "test2@example.com",
+			"type": "string"
+		},
+		{
+			"key": "year",
+			"value": "2026",
+			"type": "string"
+		},
+		{
+			"key": "week",
+			"value": "7",
 			"type": "string"
 		}
 	]

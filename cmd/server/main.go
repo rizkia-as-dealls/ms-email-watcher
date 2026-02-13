@@ -78,6 +78,11 @@ func main() {
 		}
 	}()
 
+	httpClient := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+	_ = httpClient
+
 	// MongoDB Initialization
 	mongoClient := pkgDatabase.NewMultiMongoClient(logger)
 	dbs := mongoClient.InitMongoDB(cfg)
@@ -106,6 +111,7 @@ func main() {
 		Validator:        validate,
 		Tracer:           tracerInstance,
 		ExceptionHandler: exceptionHandler,
+		MongoClient:      mongoClient,
 		StatsUC:          statsUC,
 		RecipientsUC:     recipientsUC,
 	})
