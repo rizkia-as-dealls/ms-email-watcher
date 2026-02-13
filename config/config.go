@@ -47,7 +47,7 @@ func LoadConfig() *AppConfig {
 		// Application
 		Env:         getEnv("ENV", "development"),
 		Port:        getEnv("APP_PORT", "3000"),
-		RoutePrefix: getEnv("APP_ROUTE_PREFIX", "/v1/email-watcher"),
+		RoutePrefix: getEnv("APP_ROUTE_PREFIX", "/v1/email-newsletter-qa"),
 		LogLevel:    getEnv("LOG_LEVEL", "info"),
 
 		// MongoDB Connections - Multi-database setup

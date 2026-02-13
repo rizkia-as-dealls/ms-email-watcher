@@ -42,6 +42,8 @@ func SetupHandler(deps deliveryDeps.Deps) stdHttp.Handler {
 	api.Handle(stdHttp.MethodGet, "/stats/recipients/weekly", statsHandler.GetWeeklyRecipients)
 	api.Handle(stdHttp.MethodGet, "/stats/recipients/daily", statsHandler.GetDailyRecipients)
 	api.Handle(stdHttp.MethodGet, "/stats/emails/today", statsHandler.GetTodayEmails)
+	api.Handle(stdHttp.MethodGet, "/stats/today", statsHandler.GetTodayStatistics)
+	api.Handle(stdHttp.MethodGet, "/stats/weekly", statsHandler.GetWeeklyStatistics)
 	api.Handle(stdHttp.MethodGet, "/stats/users/active-count", statsHandler.GetLast30DaysActiveUsers)
 
 	// QA Session Monitoring endpoints
