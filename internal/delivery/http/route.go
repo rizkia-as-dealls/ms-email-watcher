@@ -15,7 +15,7 @@ import (
 
 func SetupHandler(deps deliveryDeps.Deps) stdHttp.Handler {
 	// Initialize handlers
-	healthHandler := health.NewHealthHandler(deps.Logger, deps.Tracer)
+	healthHandler := health.NewHealthHandler(deps.Logger, deps.Tracer, deps.MongoClient)
 	statsHandler := stats.NewStatsHandler(deps.Logger, deps.Tracer, deps.StatsUC)
 	recipientsHandler := recipients.NewRecipientsHandler(deps.Logger, deps.Tracer, deps.RecipientsUC)
 
